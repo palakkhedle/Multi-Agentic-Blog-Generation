@@ -46,13 +46,16 @@ def main():
 Examples
 --------
   # Generate today's article (IST):
-  python backend/run.py
+  uv run python -m blogboard.run
 
   # Generate for a specific date:
-  python backend/run.py --date 2026-03-07
+  uv run python -m blogboard.run --date 2026-03-07
 
   # Dry run — no LLM calls, no file writes:
-  python backend/run.py --dry-run
+  uv run python -m blogboard.run --dry-run
+
+  # Generate an AI news article:
+  uv run python -m blogboard.run --ainews
         """,
     )
     parser.add_argument(
@@ -103,8 +106,8 @@ Examples
         print(f"  Chosen Domain : {domain}")
         print(f"  Chosen Topic  : {topic}")
         print(f"  Would have generated:")
-        print(f"    -> frontend/blogs/{domain}/{slug}.md")
-        print(f"    -> frontend/blogs/{domain}/articles.json")
+        print(f"    -> blogs/{domain}/{slug}.md")
+        print(f"    -> blogs/{domain}/articles.json")
     else:
         domain    = final_state.get("domain", "?")
         title     = final_state.get("title", "?")

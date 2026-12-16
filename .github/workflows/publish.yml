@@ -1,0 +1,74 @@
+name: Publish articles
+
+on:
+  schedule:
+    - cron: "30 2 * * 1-6"
+    - cron: "30 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Article date (YYYY-MM-DD); defaults to today in IST"
+        required: false
+        type: string
+      ainews:
+        description: "Generate an AI news article instead of a tutorial"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      LLM__API_KEY: ${{ secrets.LLM__API_KEY }}
+      R2__ACCOUNT_ID: ${{ secrets.R2__ACCOUNT_ID }}
+      R2__ACCESS_KEY_ID: ${{ secrets.R2__ACCESS_KEY_ID }}
+      R2__SECRET_ACCESS_KEY: ${{ secrets.R2__SECRET_ACCESS_KEY }}
+      R2__BUCKET_NAME: ${{ secrets.R2__BUCKET_NAME }}
+      CONTENT__TAVILY_API_KEY: ${{ secrets.CONTENT__TAVILY_API_KEY }}
+      CONTENT__GUARDIAN_API_KEY: ${{ secrets.CONTENT__GUARDIAN_API_KEY }}
+      CONTENT__UNSPLASH_API_KEY: ${{ secrets.CONTENT__UNSPLASH_API_KEY }}
+      OPIK_API_KEY: ${{ secrets.OPIK_API_KEY }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      RUN_AINEWS: ${{ github.event_name == 'schedule' && github.event.schedule == '30 2 * * 0' || inputs.ainews }}
+      RUN_DATE: ${{ inputs.date }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Check required settings
+        shell: bash
+        run: |
+          if [[ -z "$LLM__API_KEY" || -z "$R2__ACCOUNT_ID" || -z "$R2__ACCESS_KEY_ID" || -z "$R2__SECRET_ACCESS_KEY" || -z "$R2__BUCKET_NAME" ]]; then
+            echo "::error::Set the Groq and Cloudflare R2 repository secrets before running this workflow."
+            exit 1
+          fi
+          if [[ "$RUN_AINEWS" == "true" && ( -z "$CONTENT__TAVILY_API_KEY" || -z "$CONTENT__GUARDIAN_API_KEY" ) ]]; then
+            echo "::error::Set both Tavily and Guardian repository secrets to generate AI news."
+            exit 1
+          fi
+
+      - name: Install project dependencies
+        run: uv sync --no-dev
+
+      - name: Generate and publish article
+        shell: bash
+        run: |
+          args=()
+          if [[ "$RUN_AINEWS" == "true" ]]; then
+            args+=(--ainews)
+          fi
+          if [[ -n "$RUN_DATE" ]]; then
+            args+=(--date "$RUN_DATE")
+          fi
+          uv run python -m blogboard.run "${args[@]}"

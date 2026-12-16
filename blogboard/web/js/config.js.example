@@ -1,4 +1,4 @@
-// Rename or copy this file to config.js and add your Cloudflare R2 Public URL here
-const CONFIG = {
+// Copy this file to config.js and add your Cloudflare R2 public URL here.
+window.CONFIG = {
     R2_PUBLIC_URL: "https://your-r2-public-bucket-url.r2.dev"
 };

@@ -1,85 +1,89 @@
-# <a href="https://kalyanm45.github.io/BlogBoard-AI-Blog-Generator/">BlogBoard — Autonomous AI Article Generator</a>
+# BlogBoard — Autonomous AI Article Generator
 
-<p align="center"> <img src="https://img.shields.io/github/license/KalyanM45/BlogBoard-AI-Blog-Generator?style=ROUND" alt="License" /> <img src="https://img.shields.io/github/stars/KalyanM45/BlogBoard-AI-Blog-Generator?style=ROUND" alt="Stars" /> <img src="https://img.shields.io/github/forks/KalyanM45/BlogBoard-AI-Blog-Generator?style=ROUND" alt="Forks" /> <img src="https://img.shields.io/github/issues/KalyanM45/BlogBoard-AI-Blog-Generator?style=ROUND"alt="Issues" />
-</p>
+BlogBoard generates AI and machine-learning articles with LangGraph and Groq. Generated Markdown and article indexes are stored in Cloudflare R2 and served by the static frontend in `blogboard/web/`.
 
-## About The Project
+## Requirements
 
-BlogBoard is an end-to-end, fully automated blogging platform. It autonomously schedules, writes, formats, and publishes deep-dive technical articles on Machine Learning and Artificial Intelligence directly to a fast, static frontend website.
+- Python 3.13 or newer
+- [uv](https://docs.astral.sh/uv/)
+- Cloudflare R2 credentials and a public bucket URL
+- A Groq API key
+- Tavily and Guardian API keys for AI news research
 
-Powered by **LangGraph** for stateful workflow execution and **Groq** for blazing-fast LLM inference, it ensures that high-quality, zero-fluff, production-grade articles are generated and deployed automatically via **GitHub Actions**.
+## Local setup
 
-## Library Requirements
+1. Install `uv` if it is not already available:
 
- - Python 3.12+
- - langgraph>=0.2.20
- - groq>=0.11.0
- - python-dotenv>=1.0.1
- - uv (for dependency management)
+   ```bash
+   # macOS / Linux
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
 
-## Getting Started
+2. Clone the repository and enter its root directory:
 
-This will help you understand how you may give instructions on setting up your project locally.
-To get a local copy up and running follow these simple example steps.
+   ```bash
+   git clone https://github.com/KalyanM45/BlogBoard-AI-Blog-Generator.git
+   cd BlogBoard-AI-Blog-Generator
+   ```
 
-## Installation Steps
+3. Install the project dependencies. `uv sync` creates `.venv`, installs the dependencies declared in `pyproject.toml`, and refreshes `uv.lock` if it is out of date:
 
-### Installation from GitHub
+   ```bash
+   uv sync
+   ```
 
-Follow these steps to install and set up the project directly from the GitHub repository:
+4. Create and configure the backend environment file:
 
-1. **Clone the Repository**
-   - Open your terminal or command prompt.
-   - Navigate to the directory where you want to install the project.
-   - Run the following command to clone the GitHub repository:
-     ```bash
-     git clone https://github.com/KalyanM45/BlogBoard-AI-Blog-Generator.git
-     ```
+   ```bash
+   cp .env.example .env
+   ```
 
-2. **Create a Virtual Environment** (Recommended)
-   - It's a good practice to create a virtual environment to manage project dependencies. Run the following command:
-     ```bash
-     uv venv
-     ```
+   Fill in the Groq, Cloudflare R2, Tavily, and Guardian values in `.env`. Opik and Sentry settings are optional. The Unsplash key is reserved for future use.
 
-3. **Activate the Virtual Environment**
-   - Activate the virtual environment based on your operating system:
-       ```bash
-       # On Linux/Mac:
-       source .venv/bin/activate
-       # On Windows:
-       .venv\Scripts\activate
-       ```
+5. Run the article pipeline:
 
-4. **Install Dependencies**
-   - Navigate to the project directory:
-     ```bash
-     cd BlogBoard-AI-Blog-Generator
-     ```
-   - Run the following command to install project dependencies:
-     ```bash
-     uv pip install -r backend/requirements.txt
-     ```
+   ```bash
+   # Generate a tutorial article for the least recently updated category
+   uv run python -m blogboard.run
 
-5. **Run the Project**
-   - Start the backend pipeline by running the appropriate command:
-     ```bash
-     python backend/run.py
-     ```
+   # Generate an AI news article
+   uv run python -m blogboard.run --ainews
 
-6. **Access the Project**
-   - Serve the frontend locally using Python's built-in HTTP server:
-     ```bash
-     python -m http.server 8000 --directory frontend
-     ```
-   - Open a web browser and navigate to `http://localhost:8000`.
+   # Select an article date
+   uv run python -m blogboard.run --date 2026-03-07
+   ```
 
+   `--dry-run` previews the graph without calling the LLM or writing article files:
 
+   ```bash
+   uv run python -m blogboard.run --dry-run
+   ```
 
+## Frontend
 
+The static site is in `blogboard/web/`. Its `js/config.js` sets the public Cloudflare R2 URL. If you need a local config, copy `blogboard/web/js/config.js.example` to `blogboard/web/js/config.js` and set `R2_PUBLIC_URL`.
 
+Serve the site from the repository root:
 
+```bash
+python3 -m http.server 8000 --directory blogboard/web
+```
 
+Then open <http://localhost:8000>. Article indexes and Markdown files are fetched from the configured public R2 bucket.
 
+## Scheduled publishing
 
+`.github/workflows/publish.yml` runs daily at 08:00 India Standard Time. Monday through Saturday it generates a tutorial article; Sunday it generates an AI news article. The workflow can also be started manually with an optional date and article type.
 
+Configure these GitHub Actions repository secrets:
+
+- `LLM__API_KEY`
+- `R2__ACCOUNT_ID`
+- `R2__ACCESS_KEY_ID`
+- `R2__SECRET_ACCESS_KEY`
+- `R2__BUCKET_NAME`
+- `CONTENT__TAVILY_API_KEY`
+- `CONTENT__GUARDIAN_API_KEY`
+- `CONTENT__UNSPLASH_API_KEY` (may be empty; currently unused)
+
+`OPIK_API_KEY` and `SENTRY_DSN` are optional.

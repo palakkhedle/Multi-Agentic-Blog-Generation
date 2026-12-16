@@ -14,7 +14,18 @@ def _read_time(text: str) -> str:
 
 def tutorial_node(state: BlogState) -> BlogState:
     print("  => [TutorialAgent] Running...")
-    
+
+    if state.get("dry_run"):
+        topic = state.get("topic", "Dry Run Tutorial")
+        return {
+            **state,
+            "domain": state.get("domain", "ml"),
+            "topic": topic,
+            "subtopics": state.get("subtopics", ""),
+            "content": f"# {topic}\n\nDry run tutorial text.",
+            "read_time": "1 min"
+        }
+
     storage = R2StorageService()
     
     # --- Step 1: Topic Selection (if not already strictly defined by State) ---
@@ -67,17 +78,6 @@ def tutorial_node(state: BlogState) -> BlogState:
         print(f"  [AGENT] Topic already defined: {topic}")
 
     # --- Step 2: Content Generation ---
-    if state.get("dry_run"):
-        print("  [DRY RUN] Skipping LLM Generation.")
-        return {
-            **state,
-            "domain": target_domain,
-            "topic": topic,
-            "subtopics": subtopics,
-            "content": f"# {topic}\n\nDry run tutorial text.",
-            "read_time": "1 min"
-        }
-
     validator_feedback = ""
     if state.get("validator_feedback"):
         validator_feedback = f"CRITICAL FEEDBACK FROM PREVIOUS DRAFT. You must fix these issues:\n{state.get('validator_feedback')}"
