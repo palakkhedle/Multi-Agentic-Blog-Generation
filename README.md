@@ -38,7 +38,7 @@ BlogBoard generates AI and machine-learning articles with LangGraph and Groq. Ge
    cp .env.example .env
    ```
 
-   Fill in the Groq, Cloudflare R2, Tavily, and Guardian values in `.env`. Opik and Sentry settings are optional. The Unsplash key is reserved for future use.
+   Fill in the Groq and Cloudflare R2 values for article generation. Add Tavily and Guardian keys for AI news. Opik and Sentry settings are optional; Unsplash is currently unused. You can run `--dry-run` without `.env` or API credentials.
 
 5. Run the article pipeline:
 

@@ -16,6 +16,8 @@ except ImportError:
     pass  # python-dotenv is optional; export env vars manually if needed
 
 import os
+from blogboard.config.settings import app_settings
+
 import sentry_sdk
 sentry_dsn = os.getenv("SENTRY_DSN")
 if sentry_dsn:
@@ -32,6 +34,32 @@ from blogboard.graph.graph import graph
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+
+def validate_settings(parser: argparse.ArgumentParser, dry_run: bool, ainews: bool) -> None:
+    if dry_run:
+        return
+
+    required_settings = {
+        "LLM__API_KEY": app_settings.llm.API_KEY,
+        "R2__ACCOUNT_ID": app_settings.r2.ACCOUNT_ID,
+        "R2__ACCESS_KEY_ID": app_settings.r2.ACCESS_KEY_ID,
+        "R2__SECRET_ACCESS_KEY": app_settings.r2.SECRET_ACCESS_KEY,
+        "R2__BUCKET_NAME": app_settings.r2.BUCKET_NAME,
+    }
+    if ainews:
+        required_settings.update({
+            "CONTENT__TAVILY_API_KEY": app_settings.content.TAVILY_API_KEY,
+            "CONTENT__GUARDIAN_API_KEY": app_settings.content.GUARDIAN_API_KEY,
+        })
+
+    missing = [name for name, value in required_settings.items() if not value.strip()]
+    if missing:
+        parser.error(
+            "Missing required settings: "
+            + ", ".join(missing)
+            + ". Set them in .env or the process environment."
+        )
+
 
 def today_ist() -> str:
     ist = timezone(timedelta(hours=5, minutes=30))
@@ -51,7 +79,7 @@ Examples
   # Generate for a specific date:
   uv run python -m blogboard.run --date 2026-03-07
 
-  # Dry run — no LLM calls, no file writes:
+  # Dry run — no API calls, R2 access, or file writes:
   uv run python -m blogboard.run --dry-run
 
   # Generate an AI news article:
@@ -64,7 +92,7 @@ Examples
     )
     parser.add_argument(
         "--dry-run", action="store_true",
-        help="Preview mode: skip Groq calls and file writes",
+        help="Preview mode: skip API calls, R2 access, and file writes",
     )
     parser.add_argument(
         "--ainews", action="store_true",
@@ -75,6 +103,7 @@ Examples
     date_str = args.date or today_ist()
     dry_run  = args.dry_run
     run_ainews = args.ainews
+    validate_settings(parser, dry_run, run_ainews)
 
     # ── Banner ────────────────────────────────────────────────────────────────
     print(f"\n{'='*55}")
